@@ -42,7 +42,7 @@ describe('groups', () => {
             b = groups([1, 2, 3, 4, 5, 6], 3, 'seed');
 
         expect(a).toEqual(b);
-        expect(a).toEqual([[2, 3], [4, 5], [6, 1]]);
+        expect(a).toEqual([[2, 5], [4, 6], [3, 1]]);
     });
 
     it('produces empty groups when more groups than items', () => {

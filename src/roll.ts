@@ -6,5 +6,5 @@ export default (numerator: number, denominator: number, seed?: string) => {
         throw new Error('@esportsplus/random: numerator and denominator must be positive');
     }
 
-    return rng(seed) <= (numerator / denominator);
+    return rng(seed) < (numerator / denominator);
 };

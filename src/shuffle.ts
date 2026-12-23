@@ -1,22 +1,23 @@
-import { rng } from './rng';
+import { source } from './rng';
 
 
 // Fisher-Yates shuffle
 // - https://wikipedia.org/wiki/Fisher-Yates_shuffle
 export default <T>(values: T[], seed?: string): T[] => {
-    if (values.length === 0) {
+    if (values.length < 2) {
         return values;
     }
 
-    let n = values.length,
-        random: number,
+    let index: number,
+        n = values.length,
+        random = source(seed),
         value: T;
 
     while (--n > 0) {
-        random = (rng(seed) * (n + 1)) >>> 0;
-        value = values[random];
+        index = (random() * (n + 1)) >>> 0;
+        value = values[index];
 
-        values[random] = values[n];
+        values[index] = values[n];
         values[n] = value;
     }
 

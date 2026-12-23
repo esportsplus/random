@@ -44,13 +44,13 @@ describe('range', () => {
             b = range(1, 10, false, 'seed');
 
         expect(a).toBe(b);
-        expect(a).toBeCloseTo(2.2514521240376526);
+        expect(a).toBeCloseTo(1.1325481100939214);
 
         let c = range(1, 10, true, 'seed'),
             d = range(1, 10, true, 'seed');
 
         expect(c).toBe(d);
-        expect(c).toBe(2);
+        expect(c).toBe(1);
     });
 
     it('handles fractional min/max in integer mode', () => {
@@ -58,6 +58,10 @@ describe('range', () => {
         for (let i = 0; i < 50; i++) {
             expect(range(1.5, 2.5, true)).toBe(2);
         }
+    });
+
+    it('throws when integer mode has no integer to return', () => {
+        expect(() => range(1.2, 1.8, true)).toThrow('@esportsplus/random: no integer between min and max');
     });
 
     it('returns 0 or 1 for range(0, 1, true)', () => {

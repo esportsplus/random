@@ -1,4 +1,4 @@
-import { rng } from './rng';
+import { source } from './rng';
 
 
 export default <T>(items: T[], count: number, seed?: string): T[] => {
@@ -11,10 +11,11 @@ export default <T>(items: T[], count: number, seed?: string): T[] => {
     }
 
     let n = items.length,
+        random = source(seed),
         result: T[] = [];
 
     for (let i = 0; i < count; i++) {
-        result.push(items[(rng(seed) * n) >>> 0]);
+        result.push(items[(random() * n) >>> 0]);
     }
 
     return result;

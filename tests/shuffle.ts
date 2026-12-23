@@ -38,7 +38,7 @@ describe('shuffle', () => {
             b = shuffle([1, 2, 3, 4, 5], 'seed');
 
         expect(a).toEqual(b);
-        expect(a).toEqual([2, 3, 4, 5, 1]);
+        expect(a).toEqual([4, 3, 5, 2, 1]);
     });
 
     it('actually shuffles with many elements', () => {

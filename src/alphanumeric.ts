@@ -1,4 +1,4 @@
-import { rng } from './rng';
+import { source } from './rng';
 
 
 const CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
@@ -10,10 +10,11 @@ export default (length: number, seed?: string) => {
     }
 
     let n = CHARS.length,
+        random = source(seed),
         result = '';
 
     for (let i = 0; i < length; i++) {
-        result += CHARS[(rng(seed) * n) >>> 0];
+        result += CHARS[(random() * n) >>> 0];
     }
 
     return result;

@@ -1,79 +1,106 @@
-const MAX = 0xFFFFFFFF;
+import { hash, hmac, toBytes, toHex } from './sha256';
+
+
+const POOL_SIZE = 1024;
+
+const POOL = new Uint32Array(POOL_SIZE);
+
+// Number of values a uint32 can hold, dividing by it keeps every draw below 1
+const RANGE = 0x100000000;
 
 const RNG_BUFFER = new Uint32Array(1);
 
 const SEED_BUFFER = new Uint8Array(32);
 
 
-function cyrb128(str: string): [number, number, number, number] {
-    let h1 = 1779033703,
-        h2 = 3144134277,
-        h3 = 1013904242,
-        h4 = 2773480762;
+let index = POOL_SIZE,
+    native: Crypto['getRandomValues'] | undefined;
 
-    for (let i = 0, n = str.length; i < n; i++) {
-        let k = str.charCodeAt(i);
 
-        h1 = h2 ^ Math.imul(h1 ^ k, 597399067);
-        h2 = h3 ^ Math.imul(h2 ^ k, 2869860233);
-        h3 = h4 ^ Math.imul(h3 ^ k, 951274213);
-        h4 = h1 ^ Math.imul(h4 ^ k, 2716044179);
-    }
-
-    h1 = Math.imul(h3 ^ (h1 >>> 18), 597399067);
-    h2 = Math.imul(h4 ^ (h2 >>> 22), 2869860233);
-    h3 = Math.imul(h1 ^ (h3 >>> 17), 951274213);
-    h4 = Math.imul(h2 ^ (h4 >>> 19), 2716044179);
-
-    h1 ^= (h2 ^ h3 ^ h4);
-    h2 ^= h1;
-    h3 ^= h1;
-    h4 ^= h1;
-
-    return [h1 >>> 0, h2 >>> 0, h3 >>> 0, h4 >>> 0];
+function direct(): number {
+    return crypto.getRandomValues(RNG_BUFFER)[0] / RANGE;
 }
 
-function sfc32(a: number, b: number, c: number, d: number): () => number {
+function pooled(): number {
+    if (index === POOL_SIZE) {
+        crypto.getRandomValues(POOL);
+        index = 0;
+    }
+
+    let value = POOL[index];
+
+    // Past output must not be recoverable from memory
+    POOL[index++] = 0;
+
+    return value / RANGE;
+}
+
+// Block n is HMAC-SHA256(seed, n) for n = 0, 1, 2..., each block holds 8 big endian uint32 draws
+// - Published contract, users verify results with it. Changing it breaks every published seed
+function seeded(seed: string): () => number {
+    let block = 0,
+        position = 8,
+        sign = hmac(seed),
+        words: Int32Array;
+
     return () => {
-        a >>>= 0;
-        b >>>= 0;
-        c >>>= 0;
-        d >>>= 0;
+        if (position === 8) {
+            words = sign(String(block++));
+            position = 0;
+        }
 
-        let t = (a + b) | 0;
-
-        a = b ^ b >>> 9;
-        b = c + (c << 3) | 0;
-        c = (c << 21 | c >>> 11);
-        d = d + 1 | 0;
-        t = t + d | 0;
-        c = c + t | 0;
-
-        return (t >>> 0) / MAX;
+        return (words[position++] >>> 0) / RANGE;
     };
+}
+
+// Resolves the generator once per call so draws within a call advance the same sequence
+function source(seed?: string): () => number {
+    if (seed) {
+        return seeded(seed);
+    }
+
+    // Resolved on first use, touching 'crypto' during import costs milliseconds in Node
+    native ??= typeof Crypto === 'undefined' ? undefined : Crypto.prototype.getRandomValues;
+
+    // Stubs and polyfills are called once per draw, they may not fill (or expect) a pool
+    return crypto.getRandomValues === native ? pooled : direct;
 }
 
 
 function rng(seed?: string): number {
-    if (seed) {
-        let [a, b, c, d] = cyrb128(seed);
-
-        return sfc32(a, b, c, d)();
-    }
-
-    return crypto.getRandomValues(RNG_BUFFER)[0] / MAX;
+    return source(seed)();
 }
 
-rng.seed = () => {
-    let bytes = crypto.getRandomValues(SEED_BUFFER),
-        hex = '';
-
-    for (let i = 0, n = bytes.length; i < n; i++) {
-        hex += bytes[i].toString(16).padStart(2, '0');
+// Seed for one provably fair outcome: HMAC-SHA256(server, 'client:nonce')
+rng.combine = (server: string, client: string, nonce: number): string => {
+    if (!server || !client) {
+        throw new Error('@esportsplus/random: server and client seeds cannot be empty');
     }
 
-    return hex;
+    if (!Number.isSafeInteger(nonce) || nonce < 0) {
+        throw new Error('@esportsplus/random: nonce must be a non-negative integer');
+    }
+
+    return toHex(toBytes(hmac(server)(`${client}:${nonce}`)));
+};
+
+// SHA-256 of the server seed, published before the outcome so the seed cannot be swapped afterwards
+rng.commit = (server: string): string => {
+    if (!server) {
+        throw new Error('@esportsplus/random: server seed cannot be empty');
+    }
+
+    return toHex(toBytes(hash(server)));
+};
+
+rng.seed = (): string => {
+    let seed = toHex(crypto.getRandomValues(SEED_BUFFER));
+
+    // Seeds can be long lived secrets
+    SEED_BUFFER.fill(0);
+
+    return seed;
 };
 
 
-export { rng };
+export { RANGE, rng, source };

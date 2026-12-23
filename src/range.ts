@@ -11,7 +11,12 @@ export default (min: number, max: number, integer = false, seed?: string) => {
     }
 
     min = Math.ceil(min);
-    max = Math.floor(max) + 1;
+    max = Math.floor(max);
 
-    return Math.floor(rng(seed) * (max - min) + min);
+    if (min > max) {
+        throw new Error('@esportsplus/random: no integer between min and max');
+    }
+
+    // Adding min before rounding down could round large values up past max
+    return Math.floor(rng(seed) * (max - min + 1)) + min;
 };

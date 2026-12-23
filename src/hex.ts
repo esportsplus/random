@@ -1,4 +1,4 @@
-import { rng } from './rng';
+import { RANGE, source } from './rng';
 
 
 const CHARS = '0123456789abcdef';
@@ -9,10 +9,18 @@ export default (length: number, seed?: string) => {
         throw new Error('@esportsplus/random: length must be positive');
     }
 
-    let result = '';
+    let random = source(seed),
+        result = '',
+        value = 0;
 
     for (let i = 0; i < length; i++) {
-        result += CHARS[(rng(seed) * 16) >>> 0];
+        // Every draw holds 32 bits, enough for 8 characters
+        if ((i & 7) === 0) {
+            value = random() * RANGE;
+        }
+
+        result += CHARS[value >>> 28];
+        value <<= 4;
     }
 
     return result;

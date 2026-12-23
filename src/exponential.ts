@@ -1,18 +1,19 @@
-import { rng } from './rng';
+import { source } from './rng';
 
 
-// Box-Muller transform for normal distribution
-// - https://en.wikipedia.org/wiki/Box-Muller_transform
+// Inverse transform sampling
+// - https://en.wikipedia.org/wiki/Inverse_transform_sampling
 export default (lambda: number, seed?: string) => {
     if (lambda <= 0) {
         throw new Error('@esportsplus/random: lambda must be positive');
     }
 
-    let u = rng(seed);
+    let random = source(seed),
+        u = random();
 
     // Avoid log(0)
     while (u === 0) {
-        u = rng(seed);
+        u = random();
     }
 
     return -Math.log(u) / lambda;
