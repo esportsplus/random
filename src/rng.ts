@@ -60,6 +60,7 @@ function source(seed?: string): () => number {
     }
 
     // Resolved on first use, touching 'crypto' during import costs milliseconds in Node
+    // oxlint-disable-next-line typescript/unbound-method -- only its identity is compared, it is never called
     native ??= typeof Crypto === 'undefined' ? undefined : Crypto.prototype.getRandomValues;
 
     // Stubs and polyfills are called once per draw, they may not fill (or expect) a pool
